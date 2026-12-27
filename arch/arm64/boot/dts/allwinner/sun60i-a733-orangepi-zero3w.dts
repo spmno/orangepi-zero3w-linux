@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Orange Pi Zero 3W (Allwinner A733 / sun60iw2p1)
+ *
+ * Board-level DTS for the community linux-cubie (7.1) kernel with
+ * XuanTie E902 remoteproc support. Derived from the official BSP
+ * sun60i-a733-orangepi-zero3w.dts hardware description and the
+ * community sun60i-a733-cubie-a7a.dts.
+ */
+
+/dts-v1/;
+
+#include "sun60i-a733.dtsi"
+
+/ {
+	model = "Orange Pi Zero 3W";
+	compatible = "xunlong,orangepi-zero3w", "allwinner,sun60i-a733";
+
+	aliases {
+		serial0 = &uart0;
+		mmc0 = &mmc0;
+		mmc1 = &mmc1;
+		i2c3 = &i2c3;
+	};
+
+	chosen {
+		bootargs = "earlycon=uart8250,mmio32,0x02500000 console=ttyS0,115200 root=UUID=51ba9592-4506-467e-b86c-ea173082425d rootwait rootfstype=ext4 rw clk_ignore_unused swiotlb=65536 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1";
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x00 0x40000000 0x00 0x40000000>; /* 1 GiB */
+	};
+
+	reg_vcc3v3: vcc-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	reg_usb0_vbus: usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpios = <&r_pio 0 8 GPIO_ACTIVE_HIGH>; /* PL8 */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	/* AIC8800 WIFI_REG_ON: PM1 (matches BSP sunxi-rfkill wlan_regon) */
+	reg_wifi_chip_en: wifi-chip-en {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi_chip_en";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&r_pio 1 1 GPIO_ACTIVE_HIGH>; /* PM1 = WIFI_REG_ON */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-0 {
+			label = "orangepi:red:status";
+			gpios = <&r_pio 0 7 GPIO_ACTIVE_HIGH>; /* PL7 */
+			linux,default-trigger = "heartbeat";
+		};
+	};
+};
+
+/* WiFi SDIO bus pins (AIC8800 on sdc1 / 4021000.sdmmc, PG0-PG5 mux 2) */
+&pio {
+	sdc1_pins: sdc1-pins {
+		pins = "PG0", "PG1", "PG2", "PG3", "PG4", "PG5";
+		function = "sdc1";
+		allwinner,pinmux = <2>;
+		drive-strength = <20>;
+		bias-pull-up;
+	};
+};
+
+/* WiFi SDIO controller: BSP sdc1 @ 0x4021000, GIC SPI 162 */
+&{/soc} {
+	mmc1: mmc@4021000 {
+		compatible = "allwinner,sun55i-a523-mmc", "allwinner,sun20i-d1-mmc", "allwinner,sun50i-h616-mmc";
+		reg = <0x04021000 0x1000>;
+		clocks = <&ccu CLK_BUS_MMC1>, <&ccu CLK_MMC1>;
+		clock-names = "ahb", "mmc";
+		resets = <&ccu RST_BUS_MMC1>;
+		reset-names = "ahb";
+		interrupts = <GIC_SPI 162 IRQ_TYPE_LEVEL_HIGH>;
+		status = "disabled";
+	};
+};
+
+&cpu0 { cpu-supply = <&reg_dcdc5>; };
+&cpu1 { cpu-supply = <&reg_dcdc5>; };
+&cpu2 { cpu-supply = <&reg_dcdc5>; };
+&cpu3 { cpu-supply = <&reg_dcdc5>; };
+&cpu4 { cpu-supply = <&reg_dcdc5>; };
+&cpu5 { cpu-supply = <&reg_dcdc5>; };
+&cpu6 { cpu-supply = <&reg_dcdc3>; };
+&cpu7 { cpu-supply = <&reg_dcdc3>; };
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pins>;
+	status = "okay";
+};
+
+/* TF card (BSP sdc0 @ 0x4020000) */
+&mmc0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mmc0_pins>;
+	bus-width = <4>;
+	broken-cd;
+	no-sdio;
+	no-mmc;
+	vmmc-supply = <&reg_vcc3v3>;
+	max-frequency = <50000000>;
+	cap-sd-highspeed;
+	status = "okay";
+};
+
+/* AIC8800 Wi-Fi 6 SDIO */
+&mmc1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&sdc1_pins>;
+	bus-width = <4>;
+	non-removable;
+	no-sd;
+	no-mmc;
+	cap-sd-highspeed;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	/* vmmc-supply intentionally omitted: AIC8800 power is controlled by
+	 * axp8191-bldo5/cldo1 (1.8V) + PM1 WIFI_REG_ON, matching BSP &sdc1 */
+	max-frequency = <50000000>;
+	status = "okay";
+};
+
+&usbphy {
+	usb0_vbus-supply = <&reg_usb0_vbus>;
+	status = "okay";
+};
+
+&ehci0 { status = "okay"; };
+&ohci0 { status = "okay"; };
+&ehci1 { status = "okay"; };
+&ohci1 { status = "okay"; };
+&u2phy { status = "okay"; };
+&dwc3 { status = "okay"; };
+
+/* AXP8191 PMIC on R-I2C0 (13-0036) */
+&s_twi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&r_i2c0_pins>;
+	status = "okay";
+
+	axp8191: pmic@36 {
+		compatible = "x-powers,axp8191";
+		reg = <0x36>;
+		system-power-controller;
+		status = "okay";
+
+		regulators {
+			reg_dcdc2: dcdc2 {
+				regulator-name = "vdd-gpu-npu";
+				regulator-min-microvolt = <800000>;
+				regulator-max-microvolt = <960000>;
+				regulator-always-on;
+			};
+
+			reg_dcdc3: dcdc3 {
+				regulator-name = "vdd-cpub";
+				regulator-min-microvolt = <750000>;
+				regulator-max-microvolt = <1160000>;
+				regulator-always-on;
+			};
+
+			reg_dcdc5: dcdc5 {
+				regulator-name = "vdd-cpul";
+				regulator-min-microvolt = <750000>;
+				regulator-max-microvolt = <1160000>;
+				regulator-always-on;
+			};
+
+			/* VCC-PG (SDIO IO) / VCC-PM: 1.8V WiFi rails from BSP rfkill
+			 * (wlan_power = "axp8191-bldo5", "axp8191-cldo1", 1800000uV) */
+			reg_bldo5: bldo5 {
+				regulator-name = "axp8191-bldo5";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-enable-ramp-delay = <1000>;
+			};
+
+			reg_cldo1: cldo1 {
+				regulator-name = "axp8191-cldo1";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-enable-ramp-delay = <1000>;
+			};
+		};
+	};
+};

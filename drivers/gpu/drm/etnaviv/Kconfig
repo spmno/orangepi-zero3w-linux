@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config DRM_ETNAVIV
+	tristate "ETNAVIV (DRM support for Vivante GPU IP cores)"
+	depends on DRM
+	depends on MMU
+	select SHMEM
+	select SYNC_FILE
+	select THERMAL if DRM_ETNAVIV_THERMAL
+	select TMPFS
+	select WANT_DEV_COREDUMP
+	select CMA if HAVE_DMA_CONTIGUOUS
+	select DMA_CMA if HAVE_DMA_CONTIGUOUS
+	select DRM_SCHED
+	help
+	  DRM driver for Vivante GPUs.
+
+config DRM_ETNAVIV_THERMAL
+	bool "enable ETNAVIV thermal throttling"
+	depends on DRM_ETNAVIV
+	default y
+	help
+	  Compile in support for thermal throttling.
+	  Say Y unless you want to risk burning your SoC.
+
+config DRM_ETNAVIV_KUNIT_TEST
+	tristate "KUnit tests for etnaviv Sunxi NPU support" if !KUNIT_ALL_TESTS
+	depends on DRM_ETNAVIV && KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  Unit tests for the Allwinner A733 / T527 VIP9000 NPU additions in
+	  etnaviv (HWDB identity lookup, MMUv2 secure PDMODE vs PTA restore,
+	  AHB hardware reset, frontend/MLCG setup, NPU threaded idle IRQ, and
+	  NN command buffer init sequence).

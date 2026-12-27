@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-2.0
+
+CONFIG_AIC_INTF_SDIO := $(CONFIG_AIC8800_SDIO_SUPPORT)
+CONFIG_AIC_INTF_USB := $(CONFIG_AIC8800_USB_SUPPORT)
+CONFIG_PLATFORM_ALLWINNER := n
+CONFIG_PLATFORM_HI := n
+CONFIG_SDIO_PWRCTRL ?= $(CONFIG_AIC8800_SDIO_PWRCTRL)
+CONFIG_VRF_DCDC_MODE ?= y
+CONFIG_OOB ?= n
+CONFIG_DPD ?= y
+CONFIG_FORCE_DPD_CALIB ?= y
+CONFIG_AMSDU_RX ?= y
+CONFIG_PREALLOC_TXQ ?= y
+CONFIG_SDIO_F1_FLAG ?= y
+
+ccflags-$(CONFIG_AIC_INTF_SDIO) += -DAICWF_SDIO_SUPPORT -DCONFIG_AIC_INTF_SDIO
+ccflags-$(CONFIG_AIC_INTF_USB)  += -DAICWF_USB_SUPPORT
+ccflags-$(CONFIG_USB_MSG_EP)    += -DCONFIG_USB_MSG_EP
+ccflags-$(CONFIG_SDIO_PWRCTRL) += -DCONFIG_SDIO_PWRCTRL
+ccflags-$(CONFIG_VRF_DCDC_MODE) += -DCONFIG_VRF_DCDC_MODE
+ccflags-$(CONFIG_OOB) += -DCONFIG_OOB
+ccflags-$(CONFIG_DPD)  += -DCONFIG_DPD
+ccflags-$(CONFIG_FORCE_DPD_CALIB) += -DCONFIG_FORCE_DPD_CALIB -DCONFIG_DPD
+ccflags-$(CONFIG_AMSDU_RX) += -DCONFIG_AMSDU_RX
+ccflags-$(CONFIG_PREALLOC_TXQ) += -DCONFIG_PREALLOC_TXQ
+ccflags-$(CONFIG_SDIO_F1_FLAG) += -DCONFIG_SDIO_F1_FLAG
+ccflags-y += -Wno-missing-prototypes
+ccflags-y += -Wno-missing-declarations
+
+obj-$(CONFIG_AIC8800_BSP_SUPPORT) += aic8800_bsp.o
+aic8800_bsp-y := \
+	aic_bsp_main.o \
+	aic_bsp_driver.o \
+	aic_bsp_8800d.o \
+	aic_bsp_8800dc.o \
+	aic_bsp_8800d80.o \
+	aic_bsp_txrxif.o
+
+aic8800_bsp-$(CONFIG_AIC_INTF_SDIO) += aicsdio.o
+aic8800_bsp-$(CONFIG_AIC_INTF_USB)  += aicusb.o
+aic8800_bsp-$(CONFIG_PREALLOC_TXQ)  += aic_bsp_txq_prealloc.o

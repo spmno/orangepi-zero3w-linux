@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright (C) 2026 Radxa Computer Co., Ltd.
+ * Author: Tim Michals <tcmichals@gmail.com>
+ *
+ * Radxa Cubie A7Z v2.00 (Allwinner A733, LPDDR4/4X, AXP318/AXP8191 PMIC,
+ * USB1 Wi-Fi 6/BT 5.4, dual 4-lane MIPI CSI, no Ethernet).
+ */
+
+/dts-v1/;
+
+#include "sun60i-a733.dtsi"
+
+/ {
+	model = "Radxa Cubie A7Z";
+	compatible = "radxa,cubie-a7z", "allwinner,sun60i-a733";
+
+	aliases {
+		serial0 = &uart0;
+		mmc0 = &mmc0;
+		i2c3 = &i2c3;
+		i2c4 = &i2c4;
+	};
+
+	chosen {
+		bootargs = "earlycon=uart8250,mmio32,0x02500000 console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait rw panic=10 loglevel=8 usbcore.old_scheme_first=1";
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x00 0x40000000 0x01 0x00000000>; /* 4 GiB (overridden by U-Boot) */
+	};
+
+	reg_vcc3v3: vcc-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		status = "okay";
+	};
+
+	reg_usb0_vbus: usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpios = <&r_pio 0 2 GPIO_ACTIVE_HIGH>; /* PL2 (USB0-DRVVBUS) */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+		status = "okay";
+	};
+
+	reg_wifi_power_en: wifi-power-en {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi_power_en";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&r_pio 1 0 GPIO_ACTIVE_HIGH>; /* PM0 (USB_WIFI_PWR) */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+		status = "okay";
+	};
+
+	reg_wifi_chip_en: wifi-chip-en {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi_chip_en";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&r_pio 1 1 GPIO_ACTIVE_HIGH>; /* PM1 (WL-REG-ON) */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+		status = "okay";
+	};
+
+	reg_pcie3v3: pcie-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-pcie-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&pio 3 20 GPIO_ACTIVE_HIGH>; /* PD20 (PCIE_PWR_EN) */
+		enable-active-high;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-0 {
+			label = "radxa:green:user";
+			gpios = <&r_pio 1 2 GPIO_ACTIVE_HIGH>; /* PM2 (LED_EN) */
+			linux,default-trigger = "heartbeat";
+		};
+	};
+};
+
+&cpu0 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu1 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu2 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu3 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu4 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu5 {
+	cpu-supply = <&reg_dcdc5>;
+};
+
+&cpu6 {
+	cpu-supply = <&reg_dcdc3>;
+};
+
+&cpu7 {
+	cpu-supply = <&reg_dcdc3>;
+};
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pins>;
+	status = "okay";
+};
+
+/* CSI-R (MCSIB) I2C bus */
+&i2c3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pins>;
+	status = "okay";
+};
+
+/* CSI-L (MCSIA, added on A7Z v2.00) I2C bus */
+&i2c4 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c4_pins>;
+	status = "okay";
+};
+
+&mmc0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mmc0_pins>;
+	bus-width = <4>;
+	broken-cd;
+	no-sdio;
+	no-mmc;
+	vmmc-supply = <&reg_vcc3v3>;
+	max-frequency = <50000000>;
+	cap-sd-highspeed;
+	status = "okay";
+};
+
+&usbphy {
+	usb0_vbus-supply = <&reg_usb0_vbus>;
+	usb1_vbus-supply = <&reg_usb0_vbus>;
+	status = "okay";
+};
+
+&ehci0 {
+	status = "okay";
+};
+
+&ohci0 {
+	status = "okay";
+};
+
+/* Onboard USB Wi-Fi 6 / BT 5.4 (USB1) */
+&ehci1 {
+	status = "okay";
+};
+
+&ohci1 {
+	status = "okay";
+};
+
+&u2phy {
+	vbus-supply = <&reg_usb0_vbus>;
+	status = "okay";
+};
+
+&dwc3 {
+	status = "okay";
+};
+
+&s_twi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&r_i2c0_pins>;
+	status = "okay";
+
+	/* AXP318-WBBGA (register-compatible with X-Powers AXP8191) */
+	axp8191: pmic@36 {
+		compatible = "x-powers,axp8191";
+		reg = <0x36>;
+		system-power-controller;
+		status = "okay";
+
+		regulators {
+			reg_dcdc2: dcdc2 {
+				regulator-name = "vdd-gpu-npu";
+				/*
+				 * The NPU runs at 1008 MHz, which the vendor
+				 * npu-opp-table rates at 960 mV for this
+				 * board's speed bin (vf0000); the 800 mV
+				 * boot value is the vendor's 492 MHz point.
+				 */
+				regulator-min-microvolt = <960000>;
+				regulator-max-microvolt = <960000>;
+				regulator-always-on;
+			};
+
+			reg_dcdc3: dcdc3 {
+				regulator-name = "vdd-cpub";
+				regulator-min-microvolt = <750000>;
+				regulator-max-microvolt = <1160000>;
+				regulator-always-on;
+			};
+
+			reg_dcdc5: dcdc5 {
+				regulator-name = "vdd-cpul";
+				regulator-min-microvolt = <750000>;
+				regulator-max-microvolt = <1160000>;
+				regulator-always-on;
+			};
+
+			reg_dcdc8: dcdc8 {
+				regulator-name = "vcc-ufs-vccq";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+				regulator-boot-on;
+				regulator-always-on;
+			};
+
+			reg_dldo6: dldo6 {
+				regulator-name = "vcc-ufs-vcc";
+				regulator-min-microvolt = <2500000>;
+				regulator-max-microvolt = <2950000>;
+				regulator-boot-on;
+				regulator-always-on;
+			};
+		};
+	};
+};
+
+&dphy0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mipi0_pins>;
+	status = "okay";
+};
+
+&mipi0 {
+	status = "okay";
+};
+
+&dphy1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mipi1_pins>;
+	status = "okay";
+};
+
+&mipi1 {
+	status = "okay";
+};
+
+&csi {
+	status = "okay";
+};
+
+&csi1 {
+	status = "okay";
+};
+
+&isp {
+	status = "okay";
+};
+
+&ufs {
+	vcc-supply = <&reg_dldo6>;
+	vccq-supply = <&reg_dcdc8>;
+	vccq2-supply = <&reg_dcdc8>;
+	status = "okay";
+};
+
+/* PCIe Gen 3 x1 FPC (PD20 PWR_EN, PD22 PERST#); enable when endpoint attached */
+&pcie {
+	vpcie3v3-supply = <&reg_pcie3v3>;
+	reset-gpios = <&pio 3 22 GPIO_ACTIVE_LOW>;
+	status = "disabled";
+};

@@ -1,0 +1,12 @@
+[Unit]
+Description=Start E902 coprocessor (remoteproc0) firmware
+After=sysinit.target
+Wants=sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/bin/e902-rproc-start.sh
+
+[Install]
+WantedBy=multi-user.target

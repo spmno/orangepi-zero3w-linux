@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/media/allwinner,sun60i-a733-isp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Allwinner A733 Image Signal Processor (ISP 602)
+
+maintainers:
+  - Tim Michals <tcmichals@gmail.com>
+
+description:
+  The Allwinner A733 SoC features a hardware Image Signal Processor (ISP 602)
+  connected to the camera pipeline (CSI_TOP). The ISP has no private output
+  DMA engine; processed pixel streams route through VIPP into the CSI DMA
+  capture channel. In offline mode the CSIC TDM200 block stores the input
+  frames in memory and feeds them to the ISP, which then serves up to two
+  cameras as virtual channels; channel 0 is described by the node itself and
+  channel 1 by the channel@1 child node.
+
+properties:
+  compatible:
+    enum:
+      - allwinner,sun60i-a733-isp
+      - allwinner,sun55i-a523-isp
+
+  reg:
+    minItems: 1
+    items:
+      - description: ISP registers
+      - description: CSIC TDM200 registers
+
+  reg-names:
+    minItems: 1
+    items:
+      - const: isp
+      - const: tdm
+
+  interrupts:
+    minItems: 1
+    items:
+      - description: ISP channel 0 interrupt
+      - description: TDM200 interrupt
+      - description: ISP channel 1 interrupt
+
+  interrupt-names:
+    minItems: 1
+    items:
+      - const: isp
+      - const: tdm
+      - const: isp1
+
+  clocks:
+    items:
+      - description: Module Clock (ISP core clock)
+      - description: DRAM / MBUS Clock (Memory bus clock)
+      - description: AHB Bus Clock (Video-In / CSI bus clock)
+
+  clock-names:
+    items:
+      - const: mod
+      - const: ram
+      - const: bus
+
+  resets:
+    maxItems: 1
+
+  power-domains:
+    maxItems: 1
+
+  '#address-cells':
+    const: 1
+
+  '#size-cells':
+    const: 0
+
+  ports:
+    $ref: /schemas/graph.yaml#/properties/ports
+
+    properties:
+      port@0:
+        $ref: /schemas/graph.yaml#/properties/port
+        description: Input port from the CSI bridge of channel 0
+
+    required:
+      - port@0
+
+  channel@1:
+    type: object
+    description: Second ISP virtual channel, fed by TDM200 RX 1
+    additionalProperties: false
+
+    properties:
+      reg:
+        const: 1
+
+      ports:
+        $ref: /schemas/graph.yaml#/properties/ports
+
+        properties:
+          port@0:
+            $ref: /schemas/graph.yaml#/properties/port
+            description: Input port from the CSI bridge of channel 1
+
+        required:
+          - port@0
+
+    required:
+      - reg
+      - ports
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - clock-names
+  - resets
+  - power-domains
+  - ports
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/arm-gic.h>
+    #include <dt-bindings/clock/allwinner,sun60i-a733-ccu.h>
+    #include <dt-bindings/power/allwinner,sun60i-a733-pck600.h>
+    #include <dt-bindings/reset/allwinner,sun60i-a733-ccu.h>
+
+    isp@5900000 {
+        compatible = "allwinner,sun60i-a733-isp";
+        reg = <0x05900000 0x1300>, <0x05908000 0x400>;
+        reg-names = "isp", "tdm";
+        interrupts = <GIC_SPI 129 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 134 IRQ_TYPE_LEVEL_HIGH>,
+                     <GIC_SPI 130 IRQ_TYPE_LEVEL_HIGH>;
+        interrupt-names = "isp", "tdm", "isp1";
+        clocks = <&ccu CLK_ISP>, <&ccu CLK_MBUS_ISP>, <&ccu CLK_BUS_CSI>;
+        clock-names = "mod", "ram", "bus";
+        resets = <&ccu RST_BUS_CSI>;
+        power-domains = <&pck600 PD_VI>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        ports {
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            port@0 {
+                reg = <0>;
+
+                endpoint {
+                    remote-endpoint = <&csi_out_isp>;
+                };
+            };
+        };
+
+        channel@1 {
+            reg = <1>;
+
+            ports {
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                port@0 {
+                    reg = <0>;
+
+                    endpoint {
+                        remote-endpoint = <&csi1_out_isp>;
+                    };
+                };
+            };
+        };
+    };

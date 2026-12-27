@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Orange Pi Zero 3W: enable AIC8800 SDIO WiFi power rails on linux-cubie 7.1
+ * - PM1 (WIFI_REG_ON) via regulator-fixed "wifi_chip_en"
+ * - AXP8191 bldo5/cldo1 = 1.8V (VCC-PG / VCC-PM), matching BSP sunxi-rfkill
+ * Applied as a U-Boot user overlay on top of sun60i-a733-orangepi-zero3w.dtb
+ */
+/dts-v1/;
+/plugin/;
+
+&{/} {
+	reg_wifi_chip_en: wifi-chip-en {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi_chip_en";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpios = <&r_pio 1 1 0>; /* PM1 = WIFI_REG_ON, GPIO_ACTIVE_HIGH=0 */
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+};
+
+&axp8191 {
+	regulators {
+		reg_bldo5: bldo5 {
+			regulator-name = "axp8191-bldo5";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-always-on;
+			regulator-boot-on;
+			regulator-enable-ramp-delay = <1000>;
+		};
+		reg_cldo1: cldo1 {
+			regulator-name = "axp8191-cldo1";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-always-on;
+			regulator-boot-on;
+			regulator-enable-ramp-delay = <1000>;
+		};
+	};
+};
+
+&mmc1 {
+	/delete-property/ vmmc-supply;
+};
